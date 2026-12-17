@@ -2,7 +2,14 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { apiClient } from '@/services/api/client';
 import { authFilesApi, readManualCooldownUntil } from '@/services/api/authFiles';
-import { cooldownChoices, cooldownRequest } from '@/features/authFiles/cooldownChoices';
+import {
+  cooldownChoices,
+  cooldownProblem,
+  cooldownRequest,
+  customLengthSeconds,
+  localDateTimeMs,
+  toLocalDateTimeValue,
+} from '@/features/authFiles/cooldownChoices';
 import type { AuthFileItem } from '@/types';
 
 const NOW = Date.parse('2026-11-17T10:00:00Z');
@@ -54,6 +61,46 @@ describe('manual credential cooldown', () => {
       ['seven_day', '2026-11-19T08:00:00.000Z'],
     ]);
     expect(cooldownRequest(choices[choices.length - 1])).toEqual({ until: '2026-11-19T08:00:00Z' });
+  });
+
+  test('reads a typed length as seconds', () => {
+    expect(customLengthSeconds({ days: '1', hours: '2', minutes: '30' })).toBe(
+      86_400 + 2 * 3_600 + 30 * 60
+    );
+    expect(customLengthSeconds({ days: '', hours: ' 5 ', minutes: '' })).toBe(5 * 3_600);
+    expect(customLengthSeconds({ days: '', hours: '', minutes: '90' })).toBe(90 * 60);
+    expect(customLengthSeconds({ days: '', hours: '', minutes: '' })).toBeNull();
+    expect(customLengthSeconds({ days: '0', hours: '0', minutes: '0' })).toBeNull();
+    expect(customLengthSeconds({ days: '', hours: '1.5', minutes: '' })).toBeNull();
+    expect(customLengthSeconds({ days: '-1', hours: '', minutes: '' })).toBeNull();
+  });
+
+  test('round-trips a date-time field in local time', () => {
+    const local = new Date(2026, 11, 24, 18, 30).getTime();
+    expect(toLocalDateTimeValue(local)).toBe('2026-12-24T18:30');
+    expect(localDateTimeMs('2026-12-24T18:30')).toBe(local);
+    expect(localDateTimeMs('')).toBeNull();
+    expect(localDateTimeMs('2026-12-24')).toBeNull();
+    expect(localDateTimeMs('2026-12-24T18:30Z')).toBeNull();
+  });
+
+  test('flags pauses the proxy would reject', () => {
+    expect(cooldownProblem(NOW + 60_000, NOW)).toBeNull();
+    expect(cooldownProblem(NOW + 31 * 86_400_000, NOW)).toBeNull();
+    expect(cooldownProblem(NOW, NOW)).toBe('past');
+    expect(cooldownProblem(NOW - 1, NOW)).toBe('past');
+    expect(cooldownProblem(NOW + 31 * 86_400_000 + 1, NOW)).toBe('too_long');
+  });
+
+  test('the dialog offers a typed length and an end date', () => {
+    const dialog = readFileSync(
+      new URL('../src/features/authFiles/components/AuthFileCooldownDialog.tsx', import.meta.url),
+      'utf8'
+    );
+    expect(dialog).toContain('type="datetime-local"');
+    expect(dialog).toContain('request = { durationSeconds: lengthSeconds }');
+    expect(dialog).toContain("'auth_files.manual_cooldown_custom_length'");
+    expect(dialog).toContain("'auth_files.manual_cooldown_until_date'");
   });
 
   test('sends a pause and a resume to the cooldown endpoint', async () => {
