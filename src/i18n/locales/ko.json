@@ -275,6 +275,8 @@
     "manual_cooldown_hours": "{{count}}시간",
     "manual_cooldown_until_5h_reset": "5시간 초기화까지",
     "manual_cooldown_until_weekly_reset": "주간 초기화까지",
+    "manual_cooldown_reset_unknown": "사용량 데이터 없음",
+    "manual_cooldown_reset_5h_idle": "진행 중인 5시간 창 없음",
     "manual_cooldown_custom_length": "직접 입력",
     "manual_cooldown_unit_days": "일",
     "manual_cooldown_unit_hours": "시간",

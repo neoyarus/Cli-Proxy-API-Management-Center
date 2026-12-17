@@ -35,6 +35,12 @@
   }
 }
 
+// A reset choice whose time is unknown.
+.unavailable {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 // A choice with its own inputs: the radio row on top, the fields underneath.
 .custom {
   flex-direction: column;

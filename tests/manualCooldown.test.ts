@@ -53,14 +53,37 @@ describe('manual credential cooldown', () => {
         },
       },
     } as unknown as AuthFileItem;
-    const choices = cooldownChoices(claude, NOW);
-    expect(
-      choices.slice(-2).map((choice) => [choice.id, new Date(choice.untilMs).toISOString()])
-    ).toEqual([
+    const resets = (file: AuthFileItem, nowMs: number) =>
+      cooldownChoices(file, nowMs)
+        .slice(-2)
+        .map((choice) => [
+          choice.id,
+          choice.untilMs === null ? choice.missingKey : new Date(choice.untilMs).toISOString(),
+        ]);
+    expect(resets(claude, NOW)).toEqual([
       ['five_hour', '2026-11-17T12:30:00.000Z'],
       ['seven_day', '2026-11-19T08:00:00.000Z'],
     ]);
-    expect(cooldownRequest(choices[choices.length - 1])).toEqual({ until: '2026-11-19T08:00:00Z' });
+    expect(
+      cooldownRequest({
+        id: 'seven_day',
+        labelKey: '',
+        untilMs: Date.parse('2026-11-19T08:00:00Z'),
+      })
+    ).toEqual({ until: '2026-11-19T08:00:00Z' });
+
+    // Later: the 5h window has lapsed (it restarts only on use), and the weekly slot
+    // moves forward by whole weeks.
+    expect(resets(claude, Date.parse('2026-12-04T10:00:00Z'))).toEqual([
+      ['five_hour', 'auth_files.manual_cooldown_reset_5h_idle'],
+      ['seven_day', '2026-12-10T08:00:00.000Z'],
+    ]);
+
+    // A Claude credential with no usage data still lists both, without a time.
+    expect(resets({ name: 'claude-new.json', type: 'claude' } as AuthFileItem, NOW)).toEqual([
+      ['five_hour', 'auth_files.manual_cooldown_reset_unknown'],
+      ['seven_day', 'auth_files.manual_cooldown_reset_unknown'],
+    ]);
   });
 
   test('reads a typed length as seconds', () => {

@@ -4,21 +4,40 @@
  */
 import type { ManualCooldownRequest } from '@/services/api/authFiles';
 import type { AuthFileItem } from '@/types';
-import { readClaudeHeaderSnapshot } from '@/features/quota/providers/claude/data';
+import { isClaudeFile } from '@/utils/quota';
 
 const HOUR_OPTIONS = [1, 3, 5, 12, 24] as const;
+const WEEK_MS = 7 * 86_400_000;
 
 export type CooldownChoice = {
   id: string;
   labelKey: string;
   labelOptions?: Record<string, unknown>;
-  /** End time, used for the request and shown beside the label. */
-  untilMs: number;
+  /** End time, used for the request and shown beside the label; null when unknown. */
+  untilMs: number | null;
+  /** Why untilMs is null, shown in place of the time. */
+  missingKey?: string;
 };
 
+/** A reset time from Claude's rate-limit headers in the auth file's quota snapshot. */
+function claudeResetMs(file: AuthFileItem, window: '5h' | '7d'): number | null {
+  const quota = (file as Record<string, unknown>).quota as { signals?: unknown } | undefined;
+  const signals = quota?.signals;
+  if (!signals || typeof signals !== 'object') return null;
+  const name = `anthropic-ratelimit-unified-${window}-reset`;
+  for (const [key, value] of Object.entries(signals as Record<string, unknown>)) {
+    if (key.toLowerCase() !== name) continue;
+    const seconds = typeof value === 'number' ? value : Number(String(value).trim());
+    return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
+  }
+  return null;
+}
+
 /**
- * Fixed hours, plus the next 5-hour and weekly resets when the proxy has seen them in
- * Claude's rate-limit headers.
+ * Fixed hours and, for Claude credentials, the next 5-hour and weekly resets from the
+ * rate-limit headers the proxy last saw. The weekly reset is a fixed slot per account,
+ * so a past one moves forward by whole weeks. The 5-hour window only starts with the
+ * next request, so once its reset has passed there is no 5-hour reset to wait for.
  */
 export function cooldownChoices(file: AuthFileItem, nowMs: number = Date.now()): CooldownChoice[] {
   const choices: CooldownChoice[] = HOUR_OPTIONS.map((hours) => ({
@@ -27,17 +46,30 @@ export function cooldownChoices(file: AuthFileItem, nowMs: number = Date.now()):
     labelOptions: { count: hours },
     untilMs: nowMs + hours * 3_600_000,
   }));
-  const snapshot = readClaudeHeaderSnapshot(file, nowMs);
-  for (const [key, labelKey] of [
-    ['five_hour', 'auth_files.manual_cooldown_until_5h_reset'],
-    ['seven_day', 'auth_files.manual_cooldown_until_weekly_reset'],
-  ] as const) {
-    const resetsAt = snapshot?.payload[key]?.resets_at;
-    const untilMs = resetsAt ? Date.parse(resetsAt) : NaN;
-    if (Number.isFinite(untilMs) && untilMs > nowMs) {
-      choices.push({ id: key, labelKey, untilMs });
-    }
+  if (!isClaudeFile(file)) return choices;
+
+  const fiveHour = claudeResetMs(file, '5h');
+  choices.push({
+    id: 'five_hour',
+    labelKey: 'auth_files.manual_cooldown_until_5h_reset',
+    ...(fiveHour === null
+      ? { untilMs: null, missingKey: 'auth_files.manual_cooldown_reset_unknown' }
+      : fiveHour > nowMs
+        ? { untilMs: fiveHour }
+        : { untilMs: null, missingKey: 'auth_files.manual_cooldown_reset_5h_idle' }),
+  });
+
+  let weekly = claudeResetMs(file, '7d');
+  if (weekly !== null && weekly <= nowMs) {
+    weekly += (Math.floor((nowMs - weekly) / WEEK_MS) + 1) * WEEK_MS;
   }
+  choices.push({
+    id: 'seven_day',
+    labelKey: 'auth_files.manual_cooldown_until_weekly_reset',
+    ...(weekly === null
+      ? { untilMs: null, missingKey: 'auth_files.manual_cooldown_reset_unknown' }
+      : { untilMs: weekly }),
+  });
   return choices;
 }
 
@@ -46,9 +78,10 @@ export const untilRequest = (untilMs: number): ManualCooldownRequest => ({
   until: new Date(untilMs).toISOString().replace(/\.\d{3}Z$/, 'Z'),
 });
 
-/** The API request for a choice. */
-export const cooldownRequest = (choice: CooldownChoice): ManualCooldownRequest =>
-  untilRequest(choice.untilMs);
+/** The API request for a choice with a known end time. */
+export const cooldownRequest = (
+  choice: CooldownChoice & { untilMs: number }
+): ManualCooldownRequest => untilRequest(choice.untilMs);
 
 /** The longest pause the proxy accepts (coreauth.MaxManualCooldown). */
 export const MAX_COOLDOWN_DAYS = 31;

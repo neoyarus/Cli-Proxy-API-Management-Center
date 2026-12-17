@@ -275,6 +275,8 @@
     "manual_cooldown_hours": "{{count}} sa",
     "manual_cooldown_until_5h_reset": "5 sa sıfırlamaya kadar",
     "manual_cooldown_until_weekly_reset": "Haftalık sıfırlamaya kadar",
+    "manual_cooldown_reset_unknown": "Henüz kullanım verisi yok",
+    "manual_cooldown_reset_5h_idle": "Çalışan 5 saatlik pencere yok",
     "manual_cooldown_custom_length": "Özel süre",
     "manual_cooldown_unit_days": "gün",
     "manual_cooldown_unit_hours": "saat",
