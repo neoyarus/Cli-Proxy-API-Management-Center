@@ -411,6 +411,8 @@
     "manual_cooldown_hours": "{{count}} giờ",
     "manual_cooldown_until_5h_reset": "Đến lần đặt lại 5 giờ",
     "manual_cooldown_until_weekly_reset": "Đến lần đặt lại hàng tuần",
+    "manual_cooldown_reset_unknown": "Chưa có dữ liệu sử dụng",
+    "manual_cooldown_reset_5h_idle": "Không có khung 5 giờ đang chạy",
     "manual_cooldown_custom_length": "Thời lượng tùy chỉnh",
     "manual_cooldown_unit_days": "ngày",
     "manual_cooldown_unit_hours": "giờ",

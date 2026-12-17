@@ -275,6 +275,8 @@
     "manual_cooldown_hours": "{{count}} 小時",
     "manual_cooldown_until_5h_reset": "直到 5 小時重置",
     "manual_cooldown_until_weekly_reset": "直到每週重置",
+    "manual_cooldown_reset_unknown": "尚無用量資料",
+    "manual_cooldown_reset_5h_idle": "目前沒有進行中的 5 小時視窗",
     "manual_cooldown_custom_length": "自訂時長",
     "manual_cooldown_unit_days": "天",
     "manual_cooldown_unit_hours": "小時",

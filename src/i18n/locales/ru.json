@@ -279,6 +279,8 @@
     "manual_cooldown_hours": "{{count}} ч",
     "manual_cooldown_until_5h_reset": "До сброса 5 ч",
     "manual_cooldown_until_weekly_reset": "До недельного сброса",
+    "manual_cooldown_reset_unknown": "Нет данных об использовании",
+    "manual_cooldown_reset_5h_idle": "Окно 5 ч не запущено",
     "manual_cooldown_custom_length": "Своя длительность",
     "manual_cooldown_unit_days": "дн.",
     "manual_cooldown_unit_hours": "ч",

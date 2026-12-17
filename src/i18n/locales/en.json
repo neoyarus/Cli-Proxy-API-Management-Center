@@ -275,6 +275,8 @@
     "manual_cooldown_hours": "{{count}} h",
     "manual_cooldown_until_5h_reset": "Until 5h reset",
     "manual_cooldown_until_weekly_reset": "Until weekly reset",
+    "manual_cooldown_reset_unknown": "No usage data yet",
+    "manual_cooldown_reset_5h_idle": "No 5h window running",
     "manual_cooldown_custom_length": "Custom length",
     "manual_cooldown_unit_days": "days",
     "manual_cooldown_unit_hours": "hours",

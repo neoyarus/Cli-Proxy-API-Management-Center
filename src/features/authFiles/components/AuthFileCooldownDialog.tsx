@@ -70,9 +70,9 @@ export function AuthFileCooldownDialog({
     if (dateUntilMs !== null) request = untilRequest(dateUntilMs);
   } else {
     const choice = fixed ?? choices[0];
-    if (choice) {
+    if (choice && choice.untilMs !== null) {
       untilMs = choice.untilMs;
-      request = cooldownRequest(choice);
+      request = cooldownRequest({ ...choice, untilMs: choice.untilMs });
     }
   }
   const problem = untilMs === null ? null : cooldownProblem(untilMs, now);
@@ -121,16 +121,24 @@ export function AuthFileCooldownDialog({
     >
       <fieldset className={styles.choices}>
         {choices.map((choice) => (
-          <label key={choice.id} className={styles.choice}>
+          <label
+            key={choice.id}
+            className={`${styles.choice} ${choice.untilMs === null ? styles.unavailable : ''}`}
+          >
             <input
               type="radio"
               name={name}
               value={choice.id}
               checked={selectedRadio === choice.id}
+              disabled={choice.untilMs === null}
               onChange={() => setSelectedId(choice.id)}
             />
             <span>{t(choice.labelKey, choice.labelOptions)}</span>
-            <span className={styles.when}>{formatTime(choice.untilMs)}</span>
+            <span className={styles.when}>
+              {choice.untilMs !== null
+                ? formatTime(choice.untilMs)
+                : t(choice.missingKey ?? 'auth_files.manual_cooldown_reset_unknown')}
+            </span>
           </label>
         ))}
 
